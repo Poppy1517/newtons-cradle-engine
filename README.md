@@ -4,7 +4,7 @@
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-111111?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-111111?style=flat-square)
 
-基于 C++17 编写的五球牛顿摆二维软接触仿真引擎，附带单文件 HTML5 Canvas 交互页面，以及与 MuJoCo 3.17 的轨迹和能量对比。
+五球牛顿摆二维软接触碰撞仿真（C++17），含单文件 Canvas 网页交互演示与 MuJoCo 对照实验。
 
 ![五球牛顿摆四场景预览](assets/cradle_preview.svg)
 
