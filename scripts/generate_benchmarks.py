@@ -541,7 +541,7 @@ def render_animated_preview_svg(
     ball_r = R * scale
     bar_half = (pivots[-1] - pivots[0]) * 0.5 + 0.055
 
-    hold_sec = 0.35
+    hold_sec = 1.0
 
     svg: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
