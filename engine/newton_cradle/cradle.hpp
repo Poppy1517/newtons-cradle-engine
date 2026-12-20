@@ -112,6 +112,7 @@ struct SimConfig {
   double t_end = 4.0;         // s
   double sample_dt = 0.002;   // s
   int pulled_balls = 1;       // number of leftmost balls initially lifted
+  bool symmetric = false;     // if true, lift ball 0 (+angle) and ball N-1 (-angle)
   double left_angle_deg = 30.0;
   Integrator integrator = Integrator::SymplecticEuler;
 };
@@ -408,8 +409,13 @@ inline Sample make_sample(double t, const State& balls, const PhysicsParams& p,
 
 inline State initial_state(const PhysicsParams& p, const SimConfig& cfg) {
   State balls(p.ball_count);
-  const int pulled = std::clamp(cfg.pulled_balls, 0, p.ball_count);
   const double angle_rad = cfg.left_angle_deg * kPi / 180.0;
+  if (cfg.symmetric && p.ball_count >= 2) {
+    balls[0].theta = angle_rad;
+    balls[p.ball_count - 1].theta = -angle_rad;
+    return balls;
+  }
+  const int pulled = std::clamp(cfg.pulled_balls, 0, p.ball_count);
   for (int i = 0; i < pulled; ++i) {
     balls[i].theta = angle_rad;
     balls[i].omega = 0.0;

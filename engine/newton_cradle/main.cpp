@@ -31,6 +31,7 @@ void print_help(const char* prog) {
             << "Five-ball Newton's cradle soft-contact physics engine (C++17).\n\n"
             << "Options:\n"
             << "  --pulled <0..N>        Number of leftmost balls initially lifted (default: 1)\n"
+            << "  --symmetric            Lift leftmost (+angle) and rightmost (-angle) balls\n"
             << "  --angle <deg>          Initial release angle in degrees (default: 30.0)\n"
             << "  --e <0.1..1.0>         Coefficient of restitution (default: 0.95)\n"
             << "  --damping <on|off>     Enable/disable hinge damping & air drag (default: on)\n"
@@ -96,6 +97,8 @@ bool parse_cli(int argc, char** argv, CliOptions& opts) {
       return true;
     } else if (arg == "--csv-only") {
       opts.csv_only = true;
+    } else if (arg == "--symmetric") {
+      opts.cfg.symmetric = true;
     } else if (arg == "--pulled") {
       if (!require_value(i, argc, argv, val)) return false;
       opts.cfg.pulled_balls = std::atoi(val.c_str());

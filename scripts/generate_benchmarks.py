@@ -48,9 +48,11 @@ def run_cpp_csv(
     dt: float = 5e-6,
     sample_dt: float = 0.002,
     pulled: int = 1,
+    symmetric: bool = False,
     angle_deg: float = 30.0,
 ) -> dict[str, np.ndarray]:
-    sub = tmp_dir / f"{integrator}_{restitution}_{damping}"
+    tag = "sym" if symmetric else f"p{pulled}"
+    sub = tmp_dir / f"{integrator}_{restitution}_{damping}_{tag}"
     sub.mkdir(parents=True, exist_ok=True)
     cmd = [
         str(ENGINE_BIN),
@@ -74,6 +76,8 @@ def run_cpp_csv(
         str(sub),
         "--csv-only",
     ]
+    if symmetric:
+        cmd.append("--symmetric")
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
     csv_path = sub / "newton_cradle_engine.csv"
     with csv_path.open("r", newline="") as f:
@@ -326,23 +330,21 @@ def render_integrator_svg(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
         f'style="font-family: Helvetica Neue, Helvetica, PingFang SC, sans-serif; background:#ffffff;">',
         f'<rect width="{W}" height="{H}" fill="#ffffff"/>',
-        '<text x="28" y="26" font-size="15" font-weight="600" fill="#111111">'
-        'Numerical Integrator Energy Drift — Conservative Limit (e = 1.0, No Damping, dt = 5 µs)</text>',
-        '<text x="28" y="43" font-size="11.5" fill="#666666">'
-        'Total energy E = KE + PE_gravity + PE_contact. Relative error (E(t) - E₀) / E₀ over 4.0 s (800,000 sub-steps).</text>',
+        '<text x="28" y="28" font-size="14" font-weight="600" fill="#111111">'
+        '四种积分器相对能量误差（e = 1.0，无阻尼，Δt = 5 µs）</text>',
     ]
 
     svg.extend(
         draw_panel(
             pad_l, lw,
-            "All 4 Integrators (Explicit Euler Diverges)",
+            "全部积分器",
             specs, left_min, left_max, ".0f", "(%)"
         )
     )
     svg.extend(
         draw_panel(
             rx0, rw,
-            "Zoomed View: Symplectic Euler vs Velocity Verlet vs RK4",
+            "放大视图",
             [s for s in specs if s[0] != "explicit"],
             right_min, right_max, ".2f", "(%)"
         )
@@ -373,15 +375,15 @@ def render_comparison_svg(
     cpp: dict[str, np.ndarray],
     mj: dict[str, np.ndarray],
 ) -> None:
-    W, H = 860, 560
-    pad_l, pad_r = 70, 30
+    W, H = 860, 520
+    pad_l, pad_r = 66, 28
     pw = W - pad_l - pad_r
     t_max = float(min(cpp["t"][-1], mj["t"][-1]))
 
     # Top panel: ball 0 and ball 4 angles (deg)
-    t1_y, p1_h = 84, 200
+    t1_y, p1_h = 68, 198
     # Bottom panel: total mechanical energy (J)
-    t2_y, p2_h = 338, 168
+    t2_y, p2_h = 318, 162
 
     cpp_t0 = np.degrees(cpp["theta0"])
     cpp_t4 = np.degrees(cpp["theta4"])
@@ -405,25 +407,22 @@ def render_comparison_svg(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
         f'style="font-family: Helvetica Neue, Helvetica, PingFang SC, sans-serif; background:#ffffff;">',
         f'<rect width="{W}" height="{H}" fill="#ffffff"/>',
-        '<text x="28" y="26" font-size="15" font-weight="600" fill="#111111">'
-        'Standalone C++17 Engine vs MuJoCo 3.17 — Five-Ball Newton’s Cradle (θ₀ = 30°)</text>',
-        '<text x="28" y="44" font-size="11.5" fill="#666666">'
-        'C++: linear spring–damper (k = 5e6 N/m, e = 0.95, gap = 0.1 mm, dt = 5 µs, hinge + air drag) · '
-        'MuJoCo: solref=(6e-5, 0.5), dt = 30 µs, damping=0.</text>',
+        '<text x="28" y="28" font-size="14" font-weight="600" fill="#111111">'
+        'C++ 引擎 vs MuJoCo（θ₀ = 30°）</text>',
     ]
 
     # Top panel header + legend
     svg.append(
         f'<text x="{pad_l}" y="{t1_y - 11}" font-size="12" font-weight="600" fill="#111111">'
-        'A. Leftmost (Ball 0) &amp; Rightmost (Ball 4) Swing Angles (deg)</text>'
+        '摆角 (deg)</text>'
     )
     leg1 = [
-        ("C++ Ball 0", "#111111", "", 1.7),
-        ("C++ Ball 4", "#111111", "6,3", 1.5),
-        ("MuJoCo Ball 0", "#888888", "", 1.4),
-        ("MuJoCo Ball 4", "#888888", "3,3", 1.4),
+        ("C++ 左球", "#111111", "", 1.7),
+        ("C++ 右球", "#111111", "6,3", 1.5),
+        ("MuJoCo 左球", "#888888", "", 1.4),
+        ("MuJoCo 右球", "#888888", "3,3", 1.4),
     ]
-    lx = W - pad_r - 418
+    lx = W - pad_r - 392
     for label, color, dash, width in leg1:
         da = f' stroke-dasharray="{dash}"' if dash else ""
         svg.append(
@@ -433,7 +432,7 @@ def render_comparison_svg(
         svg.append(
             f'<text x="{lx + 23}" y="{t1_y - 11}" font-size="10.5" fill="#333333">{xml_escape(label)}</text>'
         )
-        lx += 106
+        lx += 98
 
     # Top panel grid
     for tv in ang_ticks:
@@ -472,12 +471,12 @@ def render_comparison_svg(
     # Bottom panel header + legend
     svg.append(
         f'<text x="{pad_l}" y="{t2_y - 11}" font-size="12" font-weight="600" fill="#111111">'
-        'B. Total Mechanical Energy E(t) (J)</text>'
+        '总能量 (J)</text>'
     )
-    svg.append(f'<line x1="{W - pad_r - 238}" y1="{t2_y - 15}" x2="{W - pad_r - 216}" y2="{t2_y - 15}" stroke="#111111" stroke-width="1.9"/>')
-    svg.append(f'<text x="{W - pad_r - 210}" y="{t2_y - 11}" font-size="10.5" fill="#333333">C++ Engine (total)</text>')
-    svg.append(f'<line x1="{W - pad_r - 108}" y1="{t2_y - 15}" x2="{W - pad_r - 86}" y2="{t2_y - 15}" stroke="#666666" stroke-width="1.6" stroke-dasharray="6,4"/>')
-    svg.append(f'<text x="{W - pad_r - 80}" y="{t2_y - 11}" font-size="10.5" fill="#333333">MuJoCo 3.17</text>')
+    svg.append(f'<line x1="{W - pad_r - 168}" y1="{t2_y - 15}" x2="{W - pad_r - 146}" y2="{t2_y - 15}" stroke="#111111" stroke-width="1.9"/>')
+    svg.append(f'<text x="{W - pad_r - 140}" y="{t2_y - 11}" font-size="10.5" fill="#333333">C++</text>')
+    svg.append(f'<line x1="{W - pad_r - 86}" y1="{t2_y - 15}" x2="{W - pad_r - 64}" y2="{t2_y - 15}" stroke="#666666" stroke-width="1.6" stroke-dasharray="6,4"/>')
+    svg.append(f'<text x="{W - pad_r - 58}" y="{t2_y - 11}" font-size="10.5" fill="#333333">MuJoCo</text>')
 
     for tv in e_ticks:
         if tv > en_max + 1e-9:
@@ -508,21 +507,19 @@ def render_comparison_svg(
     svg.append(f'<path d="{polyline_path(mj["t"], mj["total_energy"], mx, my2)}" fill="none" stroke="#666666" stroke-width="1.6" stroke-dasharray="6,4"/>')
     svg.append(f'<path d="{polyline_path(cpp["t"], cpp["total_energy"], mx, my2)}" fill="none" stroke="#111111" stroke-width="1.9"/>')
 
-    # Footer note (compact to stay well within SVG width)
-    svg.append(
-        f'<text x="{pad_l}" y="{H - 18}" font-size="10.5" fill="#666666">'
-        'MuJoCo uses joint damping=0 with soft-contact solref=(6e-5, 0.5); '
-        'C++ includes hinge damping (2e-4 N·m·s/rad) and air drag (5e-4 N·s/m).</text>'
-    )
     svg.append("</svg>")
     out_path.write_text("\n".join(svg), encoding="utf-8")
 
 
 def render_animated_preview_svg(
     out_path: Path,
-    sim: dict[str, np.ndarray],
+    panels: Sequence[tuple[str, dict[str, np.ndarray]]],
 ) -> None:
-    W, H = 760, 320
+    """Render a compact 2x2 grid of SMIL-animated Newton's cradle scenes."""
+    W, H = 760, 400
+    cell_w = W / 2.0
+    cell_h = H / 2.0
+
     n = 5
     L, R, rest_gap = 0.5, 0.01, 1.0e-4
     vis_rod = 0.13
@@ -530,69 +527,83 @@ def render_animated_preview_svg(
     pivots = [(i - (n - 1) / 2.0) * spacing for i in range(n)]
 
     bar_z = -L + vis_rod
-    max_drag_rad = math.radians(75.0)
-    x_pad = vis_rod * math.sin(max_drag_rad) + 2.2 * R
+    max_drag_rad = math.radians(68.0)
+    x_pad = vis_rod * math.sin(max_drag_rad) + 2.0 * R
     z_top = bar_z + 0.020
-    z_bot = bar_z - vis_rod - 2.5 * R
+    z_bot = bar_z - vis_rod - 2.2 * R
     min_x, max_x = pivots[0] - x_pad, pivots[-1] + x_pad
-    pad = 26.0
-    scale = min((W - 2 * pad) / (max_x - min_x), (H - 2 * pad) / (z_top - z_bot))
-    ox = (W - (min_x + max_x) * scale) / 2.0
-    oy = (H + (z_top + z_bot) * scale) / 2.0
-    to_x = lambda x: ox + x * scale
-    to_y = lambda z: oy - z * scale
-
-    bar_y = to_y(bar_z)
+    pad_x, pad_top, pad_bot = 18.0, 32.0, 14.0
+    scale = min(
+        (cell_w - 2 * pad_x) / (max_x - min_x),
+        (cell_h - pad_top - pad_bot) / (z_top - z_bot),
+    )
     rod_px = vis_rod * scale
     ball_r = R * scale
-    rest_y = bar_y + rod_px
-    bar_half = (pivots[-1] - pivots[0]) * 0.5 + 0.065
+    bar_half = (pivots[-1] - pivots[0]) * 0.5 + 0.055
 
-    t_arr = sim["t"]
     hold_sec = 0.35
-    sim_dur = float(t_arr[-1])
-    total_dur = hold_sec + sim_dur
-
-    key_times = ["0"] + [f"{(hold_sec + float(tv)) / total_dur:.4f}" for tv in t_arr]
-    key_times[-1] = "1"
-    kt_str = ";".join(key_times)
 
     svg: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
         f'style="font-family: Helvetica Neue, Helvetica, PingFang SC, sans-serif; background:#ffffff;">',
         f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>',
-        '<text x="18" y="24" font-size="12" font-weight="500" fill="#111111" letter-spacing="0.03em">'
-        'Five-Ball Newton’s Cradle · C++17 Soft-Contact Simulation</text>',
-        '<text x="742" y="24" font-size="11" text-anchor="end" fill="#666666" '
-        'font-family="ui-monospace, Menlo, monospace">θ₀ = 60° · e = 0.95 · k = 5e6 N/m · dt = 5 µs</text>',
-        f'<line x1="{to_x(min_x + 0.01):.1f}" y1="{rest_y:.2f}" x2="{to_x(max_x - 0.01):.1f}" y2="{rest_y:.2f}" '
-        f'stroke="#efefef" stroke-width="1"/>',
-        f'<line x1="{to_x(-bar_half):.1f}" y1="{bar_y:.2f}" x2="{to_x(bar_half):.1f}" y2="{bar_y:.2f}" '
-        f'stroke="#111111" stroke-width="3"/>',
+        # Clean hairline 2x2 grid dividers
+        f'<line x1="{cell_w:.1f}" y1="0" x2="{cell_w:.1f}" y2="{H}" stroke="#e5e5e5" stroke-width="1"/>',
+        f'<line x1="0" y1="{cell_h:.1f}" x2="{W}" y2="{cell_h:.1f}" stroke="#e5e5e5" stroke-width="1"/>',
     ]
 
-    for i in range(n):
-        px_i = to_x(pivots[i])
-        degs = np.degrees(sim[f"theta{i}"])
-        vals = [f"{float(degs[0]):.2f} {px_i:.2f} {bar_y:.2f}"] + [
-            f"{float(d):.2f} {px_i:.2f} {bar_y:.2f}" for d in degs
-        ]
-        val_str = ";".join(vals)
-        svg.append("<g>")
+    for idx, (label, sim) in enumerate(panels):
+        col = idx % 2
+        row = idx // 2
+        x_off = col * cell_w
+        y_off = row * cell_h
+
+        ox = x_off + (cell_w - (min_x + max_x) * scale) / 2.0
+        oy = y_off + pad_top + ((cell_h - pad_top - pad_bot) + (z_top + z_bot) * scale) / 2.0
+        to_x = lambda x: ox + x * scale
+        to_y = lambda z: oy - z * scale
+
+        bar_y = to_y(bar_z)
+        rest_y = bar_y + rod_px
+
+        t_arr = sim["t"]
+        sim_dur = float(t_arr[-1])
+        total_dur = hold_sec + sim_dur
+        key_times = ["0"] + [f"{(hold_sec + float(tv)) / total_dur:.4f}" for tv in t_arr]
+        key_times[-1] = "1"
+        kt_str = ";".join(key_times)
+
         svg.append(
-            f'  <line x1="{px_i:.2f}" y1="{bar_y:.2f}" x2="{px_i:.2f}" y2="{rest_y:.2f}" '
-            f'stroke="#111111" stroke-width="1.25"/>'
+            f'<text x="{x_off + 16:.1f}" y="{y_off + 22:.1f}" font-size="12" font-weight="500" '
+            f'fill="#111111">{xml_escape(label)}</text>'
         )
         svg.append(
-            f'  <circle cx="{px_i:.2f}" cy="{rest_y:.2f}" r="{ball_r:.2f}" '
-            f'fill="#ffffff" stroke="#111111" stroke-width="1.5"/>'
+            f'<line x1="{to_x(-bar_half):.1f}" y1="{bar_y:.2f}" x2="{to_x(bar_half):.1f}" y2="{bar_y:.2f}" '
+            f'stroke="#111111" stroke-width="2.5"/>'
         )
-        svg.append(
-            f'  <animateTransform attributeName="transform" type="rotate" '
-            f'values="{val_str}" keyTimes="{kt_str}" dur="{total_dur:.2f}s" repeatCount="indefinite"/>'
-        )
-        svg.append("</g>")
-        svg.append(f'<circle cx="{px_i:.2f}" cy="{bar_y:.2f}" r="2.1" fill="#111111"/>')
+
+        for i in range(n):
+            px_i = to_x(pivots[i])
+            degs = np.degrees(sim[f"theta{i}"])
+            vals = [f"{float(degs[0]):.2f} {px_i:.2f} {bar_y:.2f}"] + [
+                f"{float(d):.2f} {px_i:.2f} {bar_y:.2f}" for d in degs
+            ]
+            val_str = ";".join(vals)
+            svg.append("<g>")
+            svg.append(
+                f'  <line x1="{px_i:.2f}" y1="{bar_y:.2f}" x2="{px_i:.2f}" y2="{rest_y:.2f}" '
+                f'stroke="#111111" stroke-width="1.15"/>'
+            )
+            svg.append(
+                f'  <circle cx="{px_i:.2f}" cy="{rest_y:.2f}" r="{ball_r:.2f}" '
+                f'fill="#ffffff" stroke="#111111" stroke-width="1.35"/>'
+            )
+            svg.append(
+                f'  <animateTransform attributeName="transform" type="rotate" '
+                f'values="{val_str}" keyTimes="{kt_str}" dur="{total_dur:.2f}s" repeatCount="indefinite"/>'
+            )
+            svg.append("</g>")
+            svg.append(f'<circle cx="{px_i:.2f}" cy="{bar_y:.2f}" r="1.9" fill="#111111"/>')
 
     svg.append("</svg>")
     out_path.write_text("\n".join(svg), encoding="utf-8")
@@ -632,18 +643,15 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
 
-        print("=== Generating Animated Vector Preview (θ0=60°, e=0.95, damping=on, 3.05 s) ===")
-        preview_res = run_cpp_csv(
-            tmp_dir,
-            integrator="symplectic",
-            restitution=0.95,
-            damping="on",
-            duration=3.05,
-            sample_dt=0.025,
-            angle_deg=60.0,
-        )
+        print("=== Generating 2x2 Animated Vector Preview (θ0=60°, e=0.95, damping=on, 3.05 s) ===")
+        preview_panels = [
+            ("拉 1 球 (60°)", run_cpp_csv(tmp_dir, integrator="symplectic", restitution=0.95, damping="on", duration=3.05, sample_dt=0.03, pulled=1, angle_deg=60.0)),
+            ("拉 2 球 (60°)", run_cpp_csv(tmp_dir, integrator="symplectic", restitution=0.95, damping="on", duration=3.05, sample_dt=0.03, pulled=2, angle_deg=60.0)),
+            ("拉 3 球 (60°)", run_cpp_csv(tmp_dir, integrator="symplectic", restitution=0.95, damping="on", duration=3.05, sample_dt=0.03, pulled=3, angle_deg=60.0)),
+            ("两侧各 1 球 (60°)", run_cpp_csv(tmp_dir, integrator="symplectic", restitution=0.95, damping="on", duration=3.05, sample_dt=0.03, symmetric=True, angle_deg=60.0)),
+        ]
         out_prev = ASSETS_DIR / "cradle_preview.svg"
-        render_animated_preview_svg(out_prev, preview_res)
+        render_animated_preview_svg(out_prev, preview_panels)
         print(f"Wrote {out_prev}")
 
         print("\n=== Experiment A: Integrator Energy Drift (e=1.0, damping=off, dt=5e-6, 4.0 s) ===")
