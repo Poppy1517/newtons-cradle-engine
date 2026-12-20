@@ -541,7 +541,7 @@ def render_animated_preview_svg(
     ball_r = R * scale
     bar_half = (pivots[-1] - pivots[0]) * 0.5 + 0.055
 
-    hold_sec = 1.0
+    hold_sec = 0.8
 
     svg: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
@@ -643,12 +643,12 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
 
-        print("=== Generating 2x2 Animated Vector Preview (θ0=60°, e=0.95, damping=on, 3.05 s) ===")
+        print("=== Generating 2x2 Animated Vector Preview (θ0=60°, e=0.95, damping=on, 4.2 s) ===")
         preview_panels = [
-            ("拉 1 球 (60°)", run_cpp_csv(tmp_dir, integrator="symplectic", restitution=0.95, damping="on", duration=3.05, sample_dt=0.03, pulled=1, angle_deg=60.0)),
-            ("拉 2 球 (60°)", run_cpp_csv(tmp_dir, integrator="symplectic", restitution=0.95, damping="on", duration=3.05, sample_dt=0.03, pulled=2, angle_deg=60.0)),
-            ("拉 3 球 (60°)", run_cpp_csv(tmp_dir, integrator="symplectic", restitution=0.95, damping="on", duration=3.05, sample_dt=0.03, pulled=3, angle_deg=60.0)),
-            ("两侧各 1 球 (60°)", run_cpp_csv(tmp_dir, integrator="symplectic", restitution=0.95, damping="on", duration=3.05, sample_dt=0.03, symmetric=True, angle_deg=60.0)),
+            ("拉 1 球 (60°)", run_cpp_csv(tmp_dir, integrator="symplectic", restitution=0.95, damping="on", duration=4.2, sample_dt=0.03, pulled=1, angle_deg=60.0)),
+            ("拉 2 球 (60°)", run_cpp_csv(tmp_dir, integrator="symplectic", restitution=0.95, damping="on", duration=4.2, sample_dt=0.03, pulled=2, angle_deg=60.0)),
+            ("拉 3 球 (60°)", run_cpp_csv(tmp_dir, integrator="symplectic", restitution=0.95, damping="on", duration=4.2, sample_dt=0.03, pulled=3, angle_deg=60.0)),
+            ("两侧各 1 球 (60°)", run_cpp_csv(tmp_dir, integrator="symplectic", restitution=0.95, damping="on", duration=4.2, sample_dt=0.03, symmetric=True, angle_deg=60.0)),
         ]
         out_prev = ASSETS_DIR / "cradle_preview.svg"
         render_animated_preview_svg(out_prev, preview_panels)
