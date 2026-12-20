@@ -8,7 +8,7 @@
 
 ![五球牛顿摆四场景预览](assets/cradle_preview.svg)
 
-> 交互页面源文件位于 [`docs/index.html`](docs/index.html)。当前仓库为私有状态，尚未开启 GitHub Pages，因此在线链接暂不可访问；将仓库改为公开并启用 Pages（`main` 分支 `/docs` 目录）后即可直接访问。
+> 在线交互演示：[https://poppy1517.github.io/newtons-cradle-engine/](https://poppy1517.github.io/newtons-cradle-engine/)（源文件：[`docs/index.html`](docs/index.html)）
 
 ---
 
