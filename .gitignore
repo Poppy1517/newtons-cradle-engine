@@ -1,0 +1,25 @@
+# Python / OS / IDE
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+.cursor/
+
+# Build & simulation artifacts
+outputs/
+*.dSYM/
+engine/newton_cradle/newton_cradle
+engine/newton_cradle/newton_cradle_tests
+MUJOCO_LOG.TXT
+
+# Local personal study track (kept on disk, excluded from repository)
+docs/lessons/
+docs/HANDOFF_TO_NEXT_AI.md
+engine/01_hello/
+engine/02_variables/
+engine/03_time_loop/
+engine/04_gravity/
+engine/05_multi_ball/
+models/*_参考.xml
+scripts/lesson_server.py

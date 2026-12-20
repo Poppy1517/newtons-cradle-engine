@@ -1,0 +1,37 @@
+<mujoco model="newton_cradle_2">
+  <option timestep="0.0005" gravity="0 0 -9.81" integrator="implicitfast"/>
+
+  <default>
+    <default class="ball">
+      <geom type="sphere" size="0.01" mass="0.2"
+            friction="0 0 0" condim="1"
+            solref="0.005 0.2" solimp="0.95 0.99 0.001 0.5 2"/>
+    </default>
+    <default class="rod">
+      <geom type="capsule" size="0.0015" mass="0"
+            contype="0" conaffinity="0" rgba="0.25 0.25 0.25 1"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <light pos="0 -0.5 0.5" dir="0 0.4 -1"/>
+    <geom name="bar" type="capsule" fromto="-0.08 0 0 0.08 0 0" size="0.004"
+          contype="0" conaffinity="0" rgba="0.15 0.15 0.15 1"/>
+
+    <body name="left" pos="-0.01005 0 0">
+      <joint name="left_hinge" type="hinge" axis="0 1 0" damping="0"/>
+      <geom class="rod" fromto="0 0 0 0 0 -0.49"/>
+      <geom class="ball" name="left_ball" pos="0 0 -0.5" rgba="0.8 0.2 0.2 1"/>
+    </body>
+
+    <body name="right" pos="0.01005 0 0">
+      <joint name="right_hinge" type="hinge" axis="0 1 0" damping="0"/>
+      <geom class="rod" fromto="0 0 0 0 0 -0.49"/>
+      <geom class="ball" name="right_ball" pos="0 0 -0.5" rgba="0.2 0.35 0.8 1"/>
+    </body>
+  </worldbody>
+
+  <keyframe>
+    <key name="release" qpos="0.5235987756 0" qvel="0 0"/>
+  </keyframe>
+</mujoco>

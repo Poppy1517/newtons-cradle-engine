@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and run physics unit tests
+        run: make test
+
+      - name: Run simulation and verify Pages HTML output
+        run: |
+          make run
+          test -f docs/index.html
+          test -s docs/index.html
+          test -f docs/.nojekyll

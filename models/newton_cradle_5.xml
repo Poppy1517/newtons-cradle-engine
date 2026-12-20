@@ -1,0 +1,78 @@
+<mujoco model="newton_cradle_5">
+  <!--
+    Five-ball Newton's cradle MJCF reference model for cross-validation.
+    Soft-contact tuning:
+      - timestep = 3e-5 s, solref timeconst = 6e-5 s (= 2 * dt), dampratio = 0.5
+      - solimp = "0.995 0.9995 0.00005 0.5 2"
+      - Pivot spacing = 0.02 m (= 2 * R tangent at rest)
+      - Adjacent-only contact pairs enforced via contype/conaffinity + contact/exclude
+  -->
+  <option timestep="0.00003" gravity="0 0 -9.81" integrator="implicitfast"
+          iterations="200" ls_iterations="100"/>
+
+  <default>
+    <default class="ball">
+      <geom type="sphere" size="0.01" mass="0.2"
+            friction="0 0 0" condim="1"
+            solref="0.00006 0.5" solimp="0.995 0.9995 0.00005 0.5 2"/>
+    </default>
+    <default class="rod">
+      <geom type="capsule" size="0.0015" mass="0"
+            contype="0" conaffinity="0" rgba="0.25 0.25 0.25 1"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <light pos="0 -0.5 0.5" dir="0 0.4 -1"/>
+    <geom name="bar" type="capsule" fromto="-0.12 0 0 0.12 0 0" size="0.004"
+          contype="0" conaffinity="0" rgba="0.15 0.15 0.15 1"/>
+
+    <body name="ball0" pos="-0.04 0 0">
+      <joint name="hinge0" type="hinge" axis="0 1 0" damping="0"/>
+      <geom class="rod" fromto="0 0 0 0 0 -0.49"/>
+      <geom class="ball" name="geom0" pos="0 0 -0.5" rgba="0.8 0.2 0.2 1"
+            contype="1" conaffinity="2"/>
+    </body>
+
+    <body name="ball1" pos="-0.02 0 0">
+      <joint name="hinge1" type="hinge" axis="0 1 0" damping="0"/>
+      <geom class="rod" fromto="0 0 0 0 0 -0.49"/>
+      <geom class="ball" name="geom1" pos="0 0 -0.5" rgba="1 1 1 1"
+            contype="2" conaffinity="5"/>
+    </body>
+
+    <body name="ball2" pos="0 0 0">
+      <joint name="hinge2" type="hinge" axis="0 1 0" damping="0"/>
+      <geom class="rod" fromto="0 0 0 0 0 -0.49"/>
+      <geom class="ball" name="geom2" pos="0 0 -0.5" rgba="1 1 1 1"
+            contype="4" conaffinity="10"/>
+    </body>
+
+    <body name="ball3" pos="0.02 0 0">
+      <joint name="hinge3" type="hinge" axis="0 1 0" damping="0"/>
+      <geom class="rod" fromto="0 0 0 0 0 -0.49"/>
+      <geom class="ball" name="geom3" pos="0 0 -0.5" rgba="1 1 1 1"
+            contype="8" conaffinity="20"/>
+    </body>
+
+    <body name="ball4" pos="0.04 0 0">
+      <joint name="hinge4" type="hinge" axis="0 1 0" damping="0"/>
+      <geom class="rod" fromto="0 0 0 0 0 -0.49"/>
+      <geom class="ball" name="geom4" pos="0 0 -0.5" rgba="0.2 0.35 0.8 1"
+            contype="16" conaffinity="8"/>
+    </body>
+  </worldbody>
+
+  <contact>
+    <exclude body1="ball0" body2="ball2"/>
+    <exclude body1="ball0" body2="ball3"/>
+    <exclude body1="ball0" body2="ball4"/>
+    <exclude body1="ball1" body2="ball3"/>
+    <exclude body1="ball1" body2="ball4"/>
+    <exclude body1="ball2" body2="ball4"/>
+  </contact>
+
+  <keyframe>
+    <key name="release" qpos="0.5235987756 0 0 0 0" qvel="0 0 0 0 0"/>
+  </keyframe>
+</mujoco>
